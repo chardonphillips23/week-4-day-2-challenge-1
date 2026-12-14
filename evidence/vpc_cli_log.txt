@@ -1,0 +1,165 @@
+# Week 4 Day 2 Challenge 1 – custom VPC build (us-west-2)
+$ aws ec2 create-key-pair --key-name chardon-w4-key --key-type ed25519   # private key saved to ~/.ssh, not in repo
+===== 2026-12-14T22:22:05Z =====
+$ aws ec2 create-vpc --cidr-block 10.50.0.0/16 --tag-specifications ResourceType=vpc,Tags=[{Key=Name,Value=chardon-w4-vpc},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query Vpc.VpcId --output text
+vpc-09e61a31b6d26532b
+[exit 0]
+
+===== 2026-12-14T22:22:08Z =====
+$ aws ec2 modify-vpc-attribute --vpc-id vpc-09e61a31b6d26532b --enable-dns-hostnames
+
+[exit 0]
+
+===== 2026-12-14T22:22:10Z =====
+$ aws ec2 create-internet-gateway --tag-specifications ResourceType=internet-gateway,Tags=[{Key=Name,Value=chardon-w4-igw},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query InternetGateway.InternetGatewayId --output text
+igw-0b91c00c1d55a85d1
+[exit 0]
+
+===== 2026-12-14T22:22:11Z =====
+$ aws ec2 attach-internet-gateway --internet-gateway-id igw-0b91c00c1d55a85d1 --vpc-id vpc-09e61a31b6d26532b
+
+[exit 0]
+
+===== 2026-12-14T22:22:13Z =====
+$ aws ec2 create-subnet --vpc-id vpc-09e61a31b6d26532b --cidr-block 10.50.1.0/24 --availability-zone us-west-2a --tag-specifications ResourceType=subnet,Tags=[{Key=Name,Value=chardon-w4-public-a},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query Subnet.SubnetId --output text
+subnet-07c5599e87b9d1791
+[exit 0]
+
+===== 2026-12-14T22:22:16Z =====
+$ aws ec2 create-subnet --vpc-id vpc-09e61a31b6d26532b --cidr-block 10.50.2.0/24 --availability-zone us-west-2b --tag-specifications ResourceType=subnet,Tags=[{Key=Name,Value=chardon-w4-public-b},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query Subnet.SubnetId --output text
+subnet-0e7ee0735ba23e474
+[exit 0]
+
+===== 2026-12-14T22:22:18Z =====
+$ aws ec2 create-subnet --vpc-id vpc-09e61a31b6d26532b --cidr-block 10.50.11.0/24 --availability-zone us-west-2a --tag-specifications ResourceType=subnet,Tags=[{Key=Name,Value=chardon-w4-private-a},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query Subnet.SubnetId --output text
+subnet-07ac6465efd225e4e
+[exit 0]
+
+===== 2026-12-14T22:22:20Z =====
+$ aws ec2 create-subnet --vpc-id vpc-09e61a31b6d26532b --cidr-block 10.50.12.0/24 --availability-zone us-west-2b --tag-specifications ResourceType=subnet,Tags=[{Key=Name,Value=chardon-w4-private-b},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query Subnet.SubnetId --output text
+subnet-08c44b6740468c492
+[exit 0]
+
+===== 2026-12-14T22:22:22Z =====
+$ aws ec2 modify-subnet-attribute --subnet-id subnet-07c5599e87b9d1791 --map-public-ip-on-launch
+
+[exit 0]
+
+===== 2026-12-14T22:22:24Z =====
+$ aws ec2 modify-subnet-attribute --subnet-id subnet-0e7ee0735ba23e474 --map-public-ip-on-launch
+
+[exit 0]
+
+===== 2026-12-14T22:22:25Z =====
+$ aws ec2 create-route-table --vpc-id vpc-09e61a31b6d26532b --tag-specifications ResourceType=route-table,Tags=[{Key=Name,Value=chardon-w4-public-rt},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query RouteTable.RouteTableId --output text
+rtb-05c32396789094871
+[exit 0]
+
+===== 2026-12-14T22:22:27Z =====
+$ aws ec2 create-route --route-table-id rtb-05c32396789094871 --destination-cidr-block 0.0.0.0/0 --gateway-id igw-0b91c00c1d55a85d1
+{
+    "Return": true
+}
+[exit 0]
+
+===== 2026-12-14T22:22:29Z =====
+$ aws ec2 associate-route-table --route-table-id rtb-05c32396789094871 --subnet-id subnet-07c5599e87b9d1791
+{
+    "AssociationId": "rtbassoc-09722dcdd8e1888e8",
+    "AssociationState": {
+        "State": "associated"
+    }
+}
+[exit 0]
+
+===== 2026-12-14T22:22:31Z =====
+$ aws ec2 associate-route-table --route-table-id rtb-05c32396789094871 --subnet-id subnet-0e7ee0735ba23e474
+{
+    "AssociationId": "rtbassoc-08faf7702973fdea1",
+    "AssociationState": {
+        "State": "associated"
+    }
+}
+[exit 0]
+
+===== 2026-12-14T22:22:33Z =====
+$ aws ec2 create-route-table --vpc-id vpc-09e61a31b6d26532b --tag-specifications ResourceType=route-table,Tags=[{Key=Name,Value=chardon-w4-private-rt},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query RouteTable.RouteTableId --output text
+rtb-095603284a0ba3c2f
+[exit 0]
+
+===== 2026-12-14T22:22:35Z =====
+$ aws ec2 associate-route-table --route-table-id rtb-095603284a0ba3c2f --subnet-id subnet-07ac6465efd225e4e
+{
+    "AssociationId": "rtbassoc-0a693d691372ee959",
+    "AssociationState": {
+        "State": "associated"
+    }
+}
+[exit 0]
+
+===== 2026-12-14T22:22:36Z =====
+$ aws ec2 associate-route-table --route-table-id rtb-095603284a0ba3c2f --subnet-id subnet-08c44b6740468c492
+{
+    "AssociationId": "rtbassoc-01655cf4a1bd06d0d",
+    "AssociationState": {
+        "State": "associated"
+    }
+}
+[exit 0]
+
+===== 2026-12-14T22:22:38Z =====
+$ aws ec2 allocate-address --domain vpc --tag-specifications ResourceType=elastic-ip,Tags=[{Key=Name,Value=chardon-w4-nat-eip},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query AllocationId --output text
+eipalloc-0a111c75cac352b40
+[exit 0]
+
+===== 2026-12-14T22:22:41Z =====
+$ aws ec2 create-nat-gateway --subnet-id subnet-07c5599e87b9d1791 --allocation-id eipalloc-0a111c75cac352b40 --tag-specifications ResourceType=natgateway,Tags=[{Key=Name,Value=chardon-w4-nat},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query NatGateway.NatGatewayId --output text
+nat-0d6229f89cc6b63cc
+[exit 0]
+
+===== 2026-12-14T22:24:38Z =====
+$ aws ec2 create-route --route-table-id rtb-095603284a0ba3c2f --destination-cidr-block 0.0.0.0/0 --nat-gateway-id nat-0d6229f89cc6b63cc
+{
+    "Return": true
+}
+[exit 0]
+
+===== 2026-12-14T22:24:41Z =====
+$ aws ec2 create-security-group --group-name chardon-w4-dojo-web-sg --description Dojo Jump public web server --vpc-id vpc-09e61a31b6d26532b --tag-specifications ResourceType=security-group,Tags=[{Key=Name,Value=chardon-w4-dojo-web-sg},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query GroupId --output text
+sg-070206e76aaf52c9d
+[exit 0]
+
+===== 2026-12-14T22:24:43Z =====
+$ aws ec2 authorize-security-group-ingress --group-id sg-070206e76aaf52c9d --ip-permissions IpProtocol=tcp,FromPort=80,ToPort=80,IpRanges=[{CidrIp=0.0.0.0/0,Description=HTTP from internet}] --query Return
+true
+[exit 0]
+
+$ aws ec2 authorize-security-group-ingress --group-id sg-070206e76aaf52c9d ... tcp 22 from <my-network>/24  [exit 0]
+===== 2026-12-14T22:24:47Z =====
+$ aws ec2 create-security-group --group-name chardon-w4-private-web-sg --description Private apache server - VPC only --vpc-id vpc-09e61a31b6d26532b --tag-specifications ResourceType=security-group,Tags=[{Key=Name,Value=chardon-w4-private-web-sg},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query GroupId --output text
+sg-0249e4eef67922daa
+[exit 0]
+
+===== 2026-12-14T22:24:49Z =====
+$ aws ec2 authorize-security-group-ingress --group-id sg-0249e4eef67922daa --ip-permissions IpProtocol=tcp,FromPort=80,ToPort=80,IpRanges=[{CidrIp=10.50.0.0/16,Description=HTTP from inside VPC}] IpProtocol=tcp,FromPort=22,ToPort=22,IpRanges=[{CidrIp=10.50.0.0/16,Description=SSH from inside VPC}] --query Return
+true
+[exit 0]
+
+===== 2026-12-14T22:24:54Z =====
+$ aws ec2 run-instances --image-id ami-0a2eca9ccbfc264a8 --instance-type t3.micro --key-name chardon-w4-key --subnet-id subnet-07c5599e87b9d1791 --security-group-ids sg-070206e76aaf52c9d --user-data file://user-data/public-dojo-jump.sh --metadata-options HttpTokens=required --tag-specifications ResourceType=instance,Tags=[{Key=Name,Value=chardon-w4-dojo-public},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query Instances[0].InstanceId --output text
+i-0fdc709a22de466a4
+[exit 0]
+
+===== 2026-12-14T22:24:58Z =====
+$ aws ec2 run-instances --image-id ami-0a2eca9ccbfc264a8 --instance-type t3.micro --key-name chardon-w4-key --subnet-id subnet-07ac6465efd225e4e --security-group-ids sg-0249e4eef67922daa --user-data file://user-data/private-apache.sh --metadata-options HttpTokens=required --tag-specifications ResourceType=instance,Tags=[{Key=Name,Value=chardon-w4-apache-private},{Key=Owner,Value=chardon},{Key=Project,Value=week4}] --query Instances[0].InstanceId --output text
+i-0813018b938827636
+[exit 0]
+
+-----------------------------------------------------------------------------------------------------------------------------
+|                                                     DescribeInstances                                                     |
++---------------------+----------------------------+--------------+----------------+-----------+----------------------------+
+|         id          |           name             |  privateIp   |   publicIp     |   state   |          subnet            |
++---------------------+----------------------------+--------------+----------------+-----------+----------------------------+
+|  i-0fdc709a22de466a4|  chardon-w4-dojo-public    |  10.50.1.26  |  35.88.182.150 |  running  |  subnet-07c5599e87b9d1791  |
+|  i-0813018b938827636|  chardon-w4-apache-private |  10.50.11.21 |  None          |  running  |  subnet-07ac6465efd225e4e  |
++---------------------+----------------------------+--------------+----------------+-----------+----------------------------+

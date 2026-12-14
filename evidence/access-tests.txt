@@ -1,0 +1,27 @@
+## Scenario 4: public Dojo Jump server, from my Mac over the internet
+$ curl -s -o /dev/null -w HTTP %{http_code}, %{size_download} bytes
+ http://35.88.182.150/
+HTTP 200, 1216 bytes
+[exit 0]
+
+$ sh -c curl -s http://35.88.182.150/ | grep -i '<title>'
+  <title>Docker Dojo Jump</title>
+[exit 0]
+
+$ curl -s -o /dev/null -w main.js HTTP %{http_code}
+ http://35.88.182.150/main.js
+main.js HTTP 200
+[exit 0]
+
+## Scenario 5: private Apache server
+Private server public IP: None (no public IP assigned)
+
+$ curl -s -m 8 http://10.50.11.21/
+[exit 28]
+
+## Scenario 5 (inside the VPC): from the public server, curl the private server's private IP
+$ ssh -F /dev/null -i /Users/cjphillipspc/.ssh/chardon-w4-key.pem -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=10 ec2-user@35.88.182.150 hostname; curl -s http://10.50.11.21/
+ip-10-50-1-26.us-west-2.compute.internal
+<h1>Private Apache server</h1><p>Private IP: 10.50.11.21 - reachable only from inside chardon-w4-vpc</p>
+[exit 0]
+
