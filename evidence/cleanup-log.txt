@@ -1,0 +1,173 @@
+# Week 4 Day 2 cleanup: chardon-w4-vpc and everything in it (Challenges 1, 3, 4). Run after screenshots.
+## Step 1: Challenge 3's own cleanup.sh (log: week-4-day-2-challenge-3/evidence/cleanup-log.txt)
+Done. See evidence/cleanup-log.txt
+## Step 2: terminate remaining instances
+===== 2026-12-15T03:33:40Z =====
+$ aws ec2 terminate-instances --instance-ids i-0fdc709a22de466a4 i-06f49612bf21d87f6 i-0813018b938827636 i-0639d59e59c031f7f --query TerminatingInstances[].[InstanceId,CurrentState.Name] --output text
+i-0fdc709a22de466a4	shutting-down
+i-0813018b938827636	shutting-down
+i-06f49612bf21d87f6	shutting-down
+i-0639d59e59c031f7f	shutting-down
+[exit 0]
+
+===== 2026-12-15T03:33:41Z =====
+$ aws ec2 wait instance-terminated --instance-ids i-0fdc709a22de466a4 i-06f49612bf21d87f6 i-0813018b938827636 i-0639d59e59c031f7f
+[exit 0]
+
+## Step 3: NAT gateway + its Elastic IP
+===== 2026-12-15T03:34:15Z =====
+$ aws ec2 delete-nat-gateway --nat-gateway-id nat-0d6229f89cc6b63cc --query NatGatewayId --output text
+nat-0d6229f89cc6b63cc
+[exit 0]
+
+===== 2026-12-15T03:34:16Z =====
+$ aws ec2 wait nat-gateway-deleted --nat-gateway-ids nat-0d6229f89cc6b63cc
+[exit 0]
+
+===== 2026-12-15T03:35:32Z =====
+$ aws ec2 release-address --allocation-id eipalloc-0a111c75cac352b40
+[exit 0]
+
+## Step 4: VPC endpoints, security groups, NACLs, route tables, IGW, subnets
+===== 2026-12-15T03:36:01Z =====
+$ aws ec2 revoke-security-group-ingress --group-id sg-041a874a76708039a --ip-permissions [
+    {
+        "IpProtocol": "tcp",
+        "FromPort": 22,
+        "ToPort": 22,
+        "UserIdGroupPairs": [
+            {
+                "Description": "SSH only from bastion",
+                "UserId": "388691194728",
+                "GroupId": "sg-093877ebbd034ca9c"
+            }
+        ],
+        "IpRanges": [],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+    }
+]
+{
+    "Return": true,
+    "RevokedSecurityGroupRules": [
+        {
+            "SecurityGroupRuleId": "sgr-0ef7f92dcbe4b9508",
+            "GroupId": "sg-041a874a76708039a",
+            "IsEgress": false,
+            "IpProtocol": "tcp",
+            "FromPort": 22,
+            "ToPort": 22,
+            "ReferencedGroupId": "sg-093877ebbd034ca9c",
+            "Description": "SSH only from bastion"
+        }
+    ]
+}
+[exit 0]
+
+===== 2026-12-15T03:36:02Z =====
+$ aws ec2 delete-security-group --group-id sg-0249e4eef67922daa
+{
+    "Return": true,
+    "GroupId": "sg-0249e4eef67922daa"
+}
+[exit 0]
+
+===== 2026-12-15T03:36:03Z =====
+$ aws ec2 delete-security-group --group-id sg-070206e76aaf52c9d
+{
+    "Return": true,
+    "GroupId": "sg-070206e76aaf52c9d"
+}
+[exit 0]
+
+===== 2026-12-15T03:36:04Z =====
+$ aws ec2 delete-security-group --group-id sg-093877ebbd034ca9c
+{
+    "Return": true,
+    "GroupId": "sg-093877ebbd034ca9c"
+}
+[exit 0]
+
+===== 2026-12-15T03:36:05Z =====
+$ aws ec2 delete-security-group --group-id sg-041a874a76708039a
+{
+    "Return": true,
+    "GroupId": "sg-041a874a76708039a"
+}
+[exit 0]
+
+===== 2026-12-15T03:36:09Z =====
+$ aws ec2 replace-network-acl-association --association-id aclassoc-0a4d11548a027e6c8 --network-acl-id acl-0d21cb20e16adfc20 --output text
+aclassoc-01cde494ccad3ee37
+[exit 0]
+
+===== 2026-12-15T03:36:10Z =====
+$ aws ec2 delete-network-acl --network-acl-id acl-08c6b91c598551edf
+[exit 0]
+
+===== 2026-12-15T03:36:13Z =====
+$ aws ec2 disassociate-route-table --association-id rtbassoc-08faf7702973fdea1
+[exit 0]
+
+===== 2026-12-15T03:36:14Z =====
+$ aws ec2 disassociate-route-table --association-id rtbassoc-09722dcdd8e1888e8
+[exit 0]
+
+===== 2026-12-15T03:36:15Z =====
+$ aws ec2 disassociate-route-table --association-id rtbassoc-0aabee803d56b1c28
+[exit 0]
+
+===== 2026-12-15T03:36:17Z =====
+$ aws ec2 delete-route-table --route-table-id rtb-05c32396789094871
+[exit 0]
+
+===== 2026-12-15T03:36:19Z =====
+$ aws ec2 disassociate-route-table --association-id rtbassoc-01655cf4a1bd06d0d
+[exit 0]
+
+===== 2026-12-15T03:36:20Z =====
+$ aws ec2 disassociate-route-table --association-id rtbassoc-0a693d691372ee959
+[exit 0]
+
+===== 2026-12-15T03:36:22Z =====
+$ aws ec2 delete-route-table --route-table-id rtb-095603284a0ba3c2f
+[exit 0]
+
+===== 2026-12-15T03:36:24Z =====
+$ aws ec2 detach-internet-gateway --internet-gateway-id igw-0b91c00c1d55a85d1 --vpc-id vpc-09e61a31b6d26532b
+[exit 0]
+
+===== 2026-12-15T03:36:26Z =====
+$ aws ec2 delete-internet-gateway --internet-gateway-id igw-0b91c00c1d55a85d1
+[exit 0]
+
+===== 2026-12-15T03:36:28Z =====
+$ aws ec2 delete-subnet --subnet-id subnet-0e7ee0735ba23e474
+[exit 0]
+
+===== 2026-12-15T03:36:29Z =====
+$ aws ec2 delete-subnet --subnet-id subnet-08c44b6740468c492
+[exit 0]
+
+===== 2026-12-15T03:36:30Z =====
+$ aws ec2 delete-subnet --subnet-id subnet-04ba3573bb9958df3
+[exit 0]
+
+===== 2026-12-15T03:36:32Z =====
+$ aws ec2 delete-subnet --subnet-id subnet-07ac6465efd225e4e
+[exit 0]
+
+===== 2026-12-15T03:36:33Z =====
+$ aws ec2 delete-subnet --subnet-id subnet-07c5599e87b9d1791
+[exit 0]
+
+## Step 5: delete the VPC
+===== 2026-12-15T03:36:34Z =====
+$ aws ec2 delete-vpc --vpc-id vpc-09e61a31b6d26532b
+[exit 0]
+
+===== 2026-12-15T03:36:36Z =====
+$ aws ec2 describe-vpcs --filters Name=tag:Name,Values=chardon-w4-vpc --query Vpcs[].VpcId --output text
+[exit 0]
+
+TEARDOWN-D2-DONE
